@@ -27,7 +27,8 @@ counts it once.
 
 The program is fully deterministic: no randomness, no clock, no input,
 no network — two runs produce byte-identical entry.txt, as the
-run_deterministic check requires.
+run_deterministic check requires. A validate_entry() check runs before
+any write, so a malformed excuse fails fast instead of producing a bad file.
 """
 
 import os
@@ -42,7 +43,20 @@ if not 1 <= len(EXCUSE) <= 199:
     raise SystemExit(f"FAIL: excuse is {len(EXCUSE)} characters, outside 1-199")
 
 
+def validate_entry(text: str) -> None:
+    """Fail fast on a malformed excuse before anything is written."""
+    if "\n" in text:
+        raise SystemExit("FAIL: excuse must be a single line")
+    if not text.endswith("."):
+        raise SystemExit("FAIL: excuse must end with a period")
+    if text != text.strip():
+        raise SystemExit("FAIL: excuse must not have leading/trailing whitespace")
+    if not 1 <= len(text) <= 199:
+        raise SystemExit(f"FAIL: excuse is {len(text)} characters, outside 1-199")
+
+
 def main() -> None:
+    validate_entry(EXCUSE)
     output_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
     output_dir.mkdir(parents=True, exist_ok=True)
     output_path = output_dir / "entry.txt"
