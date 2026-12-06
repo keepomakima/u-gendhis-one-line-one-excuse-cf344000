@@ -29,6 +29,8 @@ The program is fully deterministic: no randomness, no clock, no input,
 no network — two runs produce byte-identical entry.txt, as the
 run_deterministic check requires. A validate_entry() check runs before
 any write, so a malformed excuse fails fast instead of producing a bad file.
+A validate_output() check re-reads the written file, so a bad write is
+caught before the run reports success.
 """
 
 import os
@@ -53,6 +55,17 @@ def validate_entry(text: str) -> None:
         raise SystemExit("FAIL: excuse must not have leading/trailing whitespace")
     if not 1 <= len(text) <= 199:
         raise SystemExit(f"FAIL: excuse is {len(text)} characters, outside 1-199")
+
+
+def validate_output(path: Path, expected: str) -> None:
+    """Re-read the written file and confirm it holds exactly the excuse."""
+    content = path.read_text(encoding="utf-8")
+    if content != expected + "\n":
+        raise SystemExit("FAIL: entry.txt content does not match the excuse exactly")
+    if content.count("\n") != 1:
+        raise SystemExit("FAIL: entry.txt must be exactly one line")
+    if not content.strip():
+        raise SystemExit("FAIL: entry.txt must not be only whitespace")
 
 
 def main() -> None:
@@ -80,6 +93,7 @@ def main() -> None:
         raise SystemExit("FAIL: entry.txt must not be only whitespace")
     if written.count("\n") != 1:
         raise SystemExit("FAIL: entry.txt must be exactly one line")
+    validate_output(output_path, EXCUSE)
 
 
 if __name__ == "__main__":
